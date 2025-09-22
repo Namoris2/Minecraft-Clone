@@ -1,0 +1,16 @@
+[gd_scene load_steps=4 format=3 uid="uid://bv4a2pflswunt"]
+
+[ext_resource type="Script" uid="uid://dh8tyyv2qciqw" path="res://Scenes/World/Chunk/Chunk.cs" id="1_f8lul"]
+[ext_resource type="Shader" uid="uid://bsq6antyd4vmq" path="res://Assets/Shaders/TextureArrayShader.gdshader" id="2_dtvrr"]
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_sfwrj"]
+render_priority = 0
+shader = ExtResource("2_dtvrr")
+
+[node name="Chunk" type="StaticBody3D"]
+script = ExtResource("1_f8lul")
+
+[node name="ChunkMesh" type="MeshInstance3D" parent="."]
+material_override = SubResource("ShaderMaterial_sfwrj")
+
+[node name="ChunkCollisionShape" type="CollisionShape3D" parent="."]

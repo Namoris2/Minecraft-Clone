@@ -1,0 +1,11 @@
+{
+    "parent": "Block/Cube",
+    "textures": {
+        "down": "#side",
+        "up": "#top",
+        "north": "#side",
+        "south": "#side",
+        "east": "#side",
+        "west": "#side"
+    }
+}

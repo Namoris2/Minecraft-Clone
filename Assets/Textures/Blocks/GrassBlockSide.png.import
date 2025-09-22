@@ -1,0 +1,14 @@
+[remap]
+
+importer="image"
+type="Image"
+uid="uid://8hwx1tbdniwc"
+path="res://.godot/imported/GrassBlockSide.png-28403091324f7b3d4fbd66126740ee3b.image"
+
+[deps]
+
+source_file="res://Assets/Textures/Blocks/GrassBlockSide.png"
+dest_files=["res://.godot/imported/GrassBlockSide.png-28403091324f7b3d4fbd66126740ee3b.image"]
+
+[params]
+

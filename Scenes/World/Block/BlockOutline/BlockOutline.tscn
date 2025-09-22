@@ -1,0 +1,27 @@
+[gd_scene load_steps=5 format=4 uid="uid://5e76fhvb80y2"]
+
+[ext_resource type="Script" uid="uid://b3itfvemhyf47" path="res://Scenes/World/Block/BlockOutline/BlockOutline.cs" id="1_uajn5"]
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_t7pyv"]
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_oqwhg"]
+next_pass = SubResource("ShaderMaterial_t7pyv")
+albedo_color = Color(0, 0, 0, 1)
+grow_amount = 1.24
+
+[sub_resource type="ArrayMesh" id="ArrayMesh_oqwhg"]
+_surfaces = [{
+"aabb": AABB(0, 0, 0, 1, 1, 1),
+"attribute_data": PackedByteArray("AAAA/wAAAP8AAAD/AAAA/wAAAP8AAAD/AAAA/wAAAP8AAAD/AAAA/wAAAP8AAAD/AAAA/wAAAP8AAAD/AAAA/wAAAP8AAAD/"),
+"format": 34359738377,
+"primitive": 2,
+"uv_scale": Vector4(0, 0, 0, 0),
+"vertex_count": 18,
+"vertex_data": PackedByteArray("AAAAAAAAgD8AAAAAAACAPwAAgD8AAAAAAACAPwAAgD8AAIA/AAAAAAAAgD8AAIA/AAAAAAAAgD8AAAAAAAAAAAAAAAAAAAAAAAAAAAAAgD8AAAAAAAAAAAAAAAAAAAAAAACAPwAAAAAAAAAAAACAPwAAgD8AAAAAAACAPwAAAAAAAAAAAACAPwAAAAAAAIA/AACAPwAAgD8AAIA/AACAPwAAAAAAAIA/AAAAAAAAAAAAAIA/AAAAAAAAgD8AAIA/AAAAAAAAAAAAAIA/AAAAAAAAAAAAAAAA")
+}]
+
+[node name="BlockOutline" type="MeshInstance3D"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1, 0, 1)
+material_override = SubResource("StandardMaterial3D_oqwhg")
+mesh = SubResource("ArrayMesh_oqwhg")
+script = ExtResource("1_uajn5")

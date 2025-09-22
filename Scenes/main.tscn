@@ -1,0 +1,73 @@
+[gd_scene load_steps=9 format=3 uid="uid://dbx6gaj8xc7vr"]
+
+[ext_resource type="PackedScene" uid="uid://b8621k4jrgdgj" path="res://Scenes/Player/Player.tscn" id="2_bo1nx"]
+[ext_resource type="Script" uid="uid://nmslj8jij64j" path="res://Scenes/UI/FpsCounter.cs" id="3_8gbba"]
+[ext_resource type="Script" uid="uid://l0v2jyb2evfu" path="res://Scenes/UI/Coords.cs" id="3_kry3j"]
+[ext_resource type="Script" uid="uid://cnmxq5d7ruoo6" path="res://Scenes/World.cs" id="4_kry3j"]
+[ext_resource type="PackedScene" uid="uid://5e76fhvb80y2" path="res://Scenes/World/Block/BlockOutline/BlockOutline.tscn" id="5_kry3j"]
+
+[sub_resource type="ProceduralSkyMaterial" id="ProceduralSkyMaterial_jjvhh"]
+sky_top_color = Color(0.384314, 0.454902, 0.54902, 1)
+sky_horizon_color = Color(0.662226, 0.67203, 0.686736, 1)
+ground_bottom_color = Color(0.2, 0.168627, 0.133333, 1)
+ground_horizon_color = Color(0.662226, 0.67203, 0.686736, 1)
+energy_multiplier = 1.2
+
+[sub_resource type="Sky" id="Sky_kry3j"]
+sky_material = SubResource("ProceduralSkyMaterial_jjvhh")
+
+[sub_resource type="Environment" id="Environment_21xkr"]
+background_mode = 2
+sky = SubResource("Sky_kry3j")
+ambient_light_source = 2
+ambient_light_color = Color(0.74558, 0.74558, 0.74558, 1)
+reflected_light_source = 1
+ssao_power = 0.832177
+ssao_detail = 4.35
+ssao_horizon = 0.35
+ssao_sharpness = 1.0
+
+[node name="Main" type="Node3D"]
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="."]
+environment = SubResource("Environment_21xkr")
+
+[node name="Player" parent="." instance=ExtResource("2_bo1nx")]
+transform = Transform3D(-4.37114e-08, 0, -1, 0, 1, 0, 1, 0, -4.37114e-08, 0, 100, 0)
+
+[node name="BlockOutline" parent="." instance=ExtResource("5_kry3j")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 94, 0)
+
+[node name="UI" type="Control" parent="."]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+metadata/_edit_use_anchors_ = true
+
+[node name="FpsCounter" type="Label" parent="UI"]
+layout_mode = 0
+offset_right = 40.0
+offset_bottom = 23.0
+text = "fps"
+script = ExtResource("3_8gbba")
+
+[node name="Coords" type="Label" parent="UI"]
+layout_mode = 0
+offset_top = 24.0
+offset_right = 40.0
+offset_bottom = 47.0
+text = "coords"
+script = ExtResource("3_kry3j")
+
+[node name="BlockCoords" type="Label" parent="UI"]
+layout_mode = 0
+offset_top = 48.0
+offset_right = 40.0
+offset_bottom = 71.0
+text = "blockCoords"
+
+[node name="World" type="Node3D" parent="."]
+script = ExtResource("4_kry3j")

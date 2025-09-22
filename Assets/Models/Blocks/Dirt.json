@@ -1,0 +1,6 @@
+{
+    "parent": "Block/CubeAll",
+    "textures": {
+        "all": "Block/Dirt"
+    }
+}

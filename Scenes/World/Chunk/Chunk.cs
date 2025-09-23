@@ -19,8 +19,10 @@ public partial class Chunk : StaticBody3D
     SurfaceTool surfaceTool;
     FastNoiseLite noise;
 
-    public sbyte[,,] skyLightLevels { get; } = new sbyte[chunkSize, worldHeight, chunkSize];
-    public sbyte[,,] blockLightLevels { get; } = new sbyte[chunkSize, worldHeight, chunkSize];
+
+    public sbyte[,,] blockLightMask = new sbyte[chunkSize, worldHeight, chunkSize];
+    public sbyte[,,] skyLightLevels = new sbyte[chunkSize, worldHeight, chunkSize];
+    public sbyte[,,] blockLightLevels = new sbyte[chunkSize, worldHeight, chunkSize];
     public sbyte[,,] lightLevels = new sbyte[chunkSize, worldHeight, chunkSize];
     sbyte skyLightSource = 15;
     sbyte lightSolidBlock = -1;
@@ -106,8 +108,7 @@ public partial class Chunk : StaticBody3D
                     if (blockType != "")
                     {
                         blockDataArray[x, y, z] = new BlockData(new(x, y, z), blockType, false);
-                        skyLightLevels[x, y, z] = lightSolidBlock;
-                        blockLightLevels[x, y, z] = lightSolidBlock;
+                        blockLightMask[x, y, z] = lightSolidBlock;
                         World.SaveLoadedBlockModel(blockType);
                     }
                 }
@@ -148,11 +149,104 @@ public partial class Chunk : StaticBody3D
         UpdateSkyLightLevels();
         UpdateBlockLightLevels();
 
-        lightLevels = skyLightLevels;
+        for (int x = 0; x < chunkSize; x++)
+        {
+            for (int y = 0; y < worldHeight; y++)
+            {
+                for (int z = 0; z < chunkSize; z++)
+                {
+                    lightLevels[x, y, z] = skyLightLevels[x, y, z];
+                }
+            }
+        }
     }
 
     public void UpdateSkyLightLevels()
     {
+        skyLightLevels = new sbyte[chunkSize, worldHeight, chunkSize];
+
+        for (int x = 0; x < chunkSize; x++)
+        {
+            for (int y = 0; y < worldHeight; y++)
+            {
+                for (int z = 0; z < chunkSize; z++)
+                {
+                    skyLightLevels[x, y, z] = blockLightMask[x, y, z];
+                }
+            }
+        }
+
+        /*Queue<Vector4I> queue = new();
+
+        for (int x = 0; x < chunkSize; x++)
+        {
+            for (int z = 0; z < chunkSize; z++)
+            {
+                queue.Enqueue(new(x, worldHeight - 1, z, skyLightSource));
+
+                while (queue.Count > 0)
+                {
+                    Vector4I blockCoords = queue.Dequeue();
+
+                    if (blockCoords.X < 0 || blockCoords.X >= chunkSize) { continue; }
+                    if (blockCoords.Y < 0 || blockCoords.Y >= worldHeight) { continue; }
+                    if (blockCoords.Z < 0 || blockCoords.Z >= chunkSize) { continue; }
+
+                    sbyte blockLightLevel = skyLightLevels[blockCoords.X, blockCoords.Y, blockCoords.Z];
+
+                    if (blockLightLevel == lightSolidBlock || blockLightLevel == blockCoords.W) { continue; }
+
+                    if (blockCoords.Y == worldHeight - 1 || skyLightLevels[blockCoords.X, blockCoords.Y + 1, blockCoords.Z] == skyLightSource)
+                    {
+                        skyLightLevels[blockCoords.X, blockCoords.Y, blockCoords.Z] = skyLightSource;
+                    }
+                    else
+                    {
+                        sbyte[] blockNeighbors = [0, 0, 0, 0, 0, 0];
+                        blockNeighbors[0] = skyLightLevels[blockCoords.X, blockCoords.Y + 1, blockCoords.Z];
+
+                        if (blockCoords.Y > 0)
+                        {
+                            blockNeighbors[1] = skyLightLevels[blockCoords.X, blockCoords.Y - 1, blockCoords.Z];
+                        }
+
+                        if (blockCoords.X < chunkSize - 1)
+                        {
+                            blockNeighbors[2] = skyLightLevels[blockCoords.X + 1, blockCoords.Y, blockCoords.Z];
+                        }
+
+                        if (blockCoords.X > 0)
+                        {
+                            blockNeighbors[3] = skyLightLevels[blockCoords.X - 1, blockCoords.Y, blockCoords.Z];
+                        }
+
+                        if (blockCoords.Z < chunkSize - 1)
+                        {
+                            blockNeighbors[4] = skyLightLevels[blockCoords.X, blockCoords.Y, blockCoords.Z + 1];
+                        }
+
+                        if (blockCoords.Z > 0)
+                        {
+                            blockNeighbors[5] = skyLightLevels[blockCoords.X, blockCoords.Y, blockCoords.Z - 1];
+                        }
+
+                        blockLightLevel = blockNeighbors.Max();
+
+                        if (blockLightLevel != 0)
+                        {
+                            skyLightLevels[blockCoords.X, blockCoords.Y, blockCoords.Z] = (sbyte)(blockLightLevel - 1);
+                        }
+                    }
+
+                    queue.Enqueue(new(blockCoords.X + 1, blockCoords.Y, blockCoords.Z, blockLightLevel));
+                    queue.Enqueue(new(blockCoords.X - 1, blockCoords.Y, blockCoords.Z, blockLightLevel));
+                    queue.Enqueue(new(blockCoords.X, blockCoords.Y - 1, blockCoords.Z, blockLightLevel));
+                    queue.Enqueue(new(blockCoords.X, blockCoords.Y, blockCoords.Z + 1, blockLightLevel));
+                    queue.Enqueue(new(blockCoords.X, blockCoords.Y, blockCoords.Z - 1, blockLightLevel));
+                }
+            }
+        }*/
+
         for (int x = 0; x < chunkSize; x++)
         {
             for (int y = worldHeight - 1; y >= 0; y--)
@@ -167,42 +261,39 @@ public partial class Chunk : StaticBody3D
                         continue;
                     }
 
-                    else
+                    sbyte[] blockNeighbors = [0, 0, 0, 0, 0, 0];
+                    blockNeighbors[0] = skyLightLevels[x, y + 1, z];
+
+                    if (y > 0)
                     {
-                        sbyte[] blockNeighbors = [0, 0, 0, 0, 0, 0];
-                        blockNeighbors[0] = skyLightLevels[x, y + 1, z];
+                        blockNeighbors[1] = skyLightLevels[x, y - 1, z];
+                    }
 
-                        if (y > 0)
-                        {
-                            blockNeighbors[1] = skyLightLevels[x, y - 1, z];
-                        }
+                    if (x < chunkSize - 1)
+                    {
+                        blockNeighbors[2] = skyLightLevels[x + 1, y, z];
+                    }
 
-                        if (x < chunkSize - 1)
-                        {
-                            blockNeighbors[2] = skyLightLevels[x + 1, y, z];
-                        }
+                    if (x > 0)
+                    {
+                        blockNeighbors[3] = skyLightLevels[x - 1, y, z];
+                    }
 
-                        if (x > 0)
-                        {
-                            blockNeighbors[3] = skyLightLevels[x - 1, y, z];
-                        }
+                    if (z < chunkSize - 1)
+                    {
+                        blockNeighbors[4] = skyLightLevels[x, y, z + 1];
+                    }
 
-                        if (z < chunkSize - 1)
-                        {
-                            blockNeighbors[4] = skyLightLevels[x, y, z + 1];
-                        }
+                    if (z > 0)
+                    {
+                        blockNeighbors[5] = skyLightLevels[x, y, z - 1];
+                    }
 
-                        if (z > 0)
-                        {
-                            blockNeighbors[5] = skyLightLevels[x, y, z - 1];
-                        }
+                    sbyte lightLevel = blockNeighbors.Max();
 
-                        sbyte lightLevel = blockNeighbors.Max();
-
-                        if (lightLevel != 0)
-                        {
-                            skyLightLevels[x, y, z] = (sbyte)(lightLevel - 1);
-                        }
+                    if (lightLevel != 0)
+                    {
+                        skyLightLevels[x, y, z] = (sbyte)(lightLevel - 1);
                     }
                 }
             }
@@ -419,8 +510,7 @@ public partial class Chunk : StaticBody3D
         if (blockType == "")
         {
             blockDataArray[blockCoords.X, blockCoords.Y, blockCoords.Z] = null;
-            blockLightLevels[blockCoords.X, blockCoords.Y, blockCoords.Z] = 0;
-            skyLightLevels[blockCoords.X, blockCoords.Y, blockCoords.Z] = 0;
+            blockLightMask[blockCoords.X, blockCoords.Y, blockCoords.Z] = 0;
         }
         else
         {
@@ -467,8 +557,7 @@ public partial class Chunk : StaticBody3D
             }
 
             blockDataArray[blockCoords.X, blockCoords.Y, blockCoords.Z] = new BlockData(blockCoords, blockType, false);
-            blockLightLevels[blockCoords.X, blockCoords.Y, blockCoords.Z] = lightSolidBlock;
-            skyLightLevels[blockCoords.X, blockCoords.Y, blockCoords.Z] = lightSolidBlock;
+            blockLightMask[blockCoords.X, blockCoords.Y, blockCoords.Z] = lightSolidBlock;
         }
 
         Update();

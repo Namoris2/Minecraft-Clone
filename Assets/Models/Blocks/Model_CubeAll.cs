@@ -1,9 +1,9 @@
 using System.Collections.Generic;
 
-public class CubeAll : Cube
+public class Model_CubeAll : Model_Cube
 {
 
-    public CubeAll(string texture) : base(AddBlockTextures(texture)) { }
+    public Model_CubeAll(string texture) : base(AddBlockTextures(texture)) { }
 
     static Dictionary<string, string> AddBlockTextures(string texture)
     {

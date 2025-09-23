@@ -1,8 +1,8 @@
 using System.Collections.Generic;
 
-public class CubeTopBottom : Cube
+public class Model_CubeTopBottom : Model_Cube
 {
-    public CubeTopBottom(string topTexture, string sideTexture, string bottomTexture) : base(AddBlockTextures(topTexture, sideTexture, bottomTexture)) { }
+    public Model_CubeTopBottom(string topTexture, string sideTexture, string bottomTexture) : base(AddBlockTextures(topTexture, sideTexture, bottomTexture)) { }
 
     static Dictionary<string, string> AddBlockTextures(string topTexture, string sideTexture, string bottomTexture)
     {

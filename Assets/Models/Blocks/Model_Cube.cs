@@ -1,14 +1,14 @@
 using System.Collections.Generic;
 using Godot;
 
-public class Cube
+public class Model_Cube
 {
     public Dictionary<string, string> Textures { get; set; } = new();
     static public Dictionary<string, bool> CullFaces { get; set; } = new();
     public List<Dictionary<string, dynamic>> Elements { get; } = new();
     public bool Transparent = false;
 
-    public Cube(Dictionary<string, string> _Textures)
+    public Model_Cube(Dictionary<string, string> _Textures)
     {
         Textures = _Textures;
         AddCullFaces();

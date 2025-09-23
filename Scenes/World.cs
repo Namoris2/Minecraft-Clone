@@ -4,7 +4,7 @@ using System.Collections.Generic;
 
 public partial class World : Node3D
 {
-	public static Dictionary<string, Cube> LoadedBlockModels = new();
+	public static Dictionary<string, Model_Cube> LoadedBlockModels = new();
 
 	FastNoiseLite noise;
 
@@ -68,7 +68,7 @@ public partial class World : Node3D
 	{
 		if (LoadedBlockModels.ContainsKey(blockType)) { return; }
 
-		Cube blockModel = (Cube)Activator.CreateInstance(Type.GetType(blockType));
+		Model_Cube blockModel = (Model_Cube)Activator.CreateInstance(Type.GetType($"Model_{blockType}"));
 		LoadedBlockModels.Add(blockType, blockModel);
 	}
 }

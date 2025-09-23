@@ -148,7 +148,7 @@ public partial class Chunk : StaticBody3D
         BlockData blockData = blockDataArray[blockCoords.X, blockCoords.Y, blockCoords.Z];
         if (blockData == null) { return; }
 
-        Cube blockModel = World.LoadedBlockModels[blockData.BlockType]; ;
+        Model_Cube blockModel = World.LoadedBlockModels[blockData.BlockType]; ;
         Vector3[] vertices = blockModel.Elements[0]["Vertices"];
         Dictionary<string, dynamic> blockElement = blockModel.Elements[0];
 

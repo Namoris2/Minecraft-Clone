@@ -71,12 +71,9 @@ public partial class Atlases : Node
         Array<Image> textures = GetTexturesInDirectory(blockTexturesPath);
         BlocksTextureArray.CreateFromImages(textures);
 
-        GD.Print(BlocksTextureArray.GetLayers());
-
         for (int i = 0; i < textureNames.Length; i++)
         {
             BlockLayers.Add(textureNames[i], i);
-            GD.Print(textureNames[i], i);
         }
     }
 }

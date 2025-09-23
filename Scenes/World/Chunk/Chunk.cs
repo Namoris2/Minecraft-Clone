@@ -18,6 +18,12 @@ public partial class Chunk : StaticBody3D
     SurfaceTool surfaceTool;
     FastNoiseLite noise;
 
+    public sbyte[,,] skyLightLevels { get; } = new sbyte[chunkSize, worldHeight, chunkSize];
+    public sbyte[,,] blockLightLevels { get; } = new sbyte[chunkSize, worldHeight, chunkSize];
+    public sbyte[,,] lightLevels { get; } = new sbyte[chunkSize, worldHeight, chunkSize];
+    sbyte skyLightSource = 15;
+    sbyte lightSolidBlock = -1;
+
     /*Vector3[] vertices =
     [
         new Vector3(0, 0, 0),
@@ -99,6 +105,8 @@ public partial class Chunk : StaticBody3D
                     if (blockType != "")
                     {
                         blockDataArray[x, y, z] = new BlockData(new(x, y, z), blockType);
+                        skyLightLevels[x, y, z] = lightSolidBlock;
+                        blockLightLevels[x, y, z] = lightSolidBlock;
                         World.SaveLoadedBlockModel(blockType);
                     }
                 }
@@ -107,6 +115,12 @@ public partial class Chunk : StaticBody3D
     }
 
     public void Update()
+    {
+        UpdateBlockMesh();
+        UpdateLightLevels();
+    }
+
+    public void UpdateBlockMesh()
     {
         for (int x = 0; x < chunkSize; x++)
         {
@@ -126,20 +140,90 @@ public partial class Chunk : StaticBody3D
         ResetSurfaceTool();
     }
 
-    private void UpdateNeighbors()
+    public void UpdateSkyLightLevels()
     {
-        UpdateNeighbor(chunkCoords + new Vector2I(1, 0));
-        UpdateNeighbor(chunkCoords - new Vector2I(1, 0));
-        UpdateNeighbor(chunkCoords + new Vector2I(0, 1));
-        UpdateNeighbor(chunkCoords - new Vector2I(0, 1));
+        for (int x = 0; x < chunkSize; x++)
+        {
+            for (int y = worldHeight - 1; y >= 0; y--)
+            {
+                for (int z = 0; z < chunkSize; z++)
+                {
+                    if (skyLightLevels[x, y, z] == lightSolidBlock) { continue; }
+
+                    if (y == worldHeight - 1 || skyLightLevels[x, y + 1, z] == skyLightSource)
+                    {
+                        skyLightLevels[x, y, z] = skyLightSource;
+                        continue;
+                    }
+
+                    else
+                    {
+                        sbyte[] blockNeighbors = [0, 0, 0, 0, 0, 0];
+                        blockNeighbors[0] = skyLightLevels[x, y + 1, z];
+
+                        if (y != 0)
+                        {
+                            blockNeighbors[1] = skyLightLevels[x, y - 1, z];
+                        }
+
+                        if (x != chunkSize + 1)
+                        {
+                            blockNeighbors[2] = skyLightLevels[x + 1, y, z];
+                        }
+
+                        if (x != 0)
+                        {
+                            blockNeighbors[3] = skyLightLevels[x - 1, y, z];
+                        }
+
+                        if (z != chunkSize + 1)
+                        {
+                            blockNeighbors[4] = skyLightLevels[x, y, z + 1];
+                        }
+
+                        if (z != 0)
+                        {
+                            blockNeighbors[5] = skyLightLevels[x, y, z + 1];
+                        }
+
+                        sbyte lightLevel = blockNeighbors.Max();
+
+                        if (lightLevel != 0)
+                        {
+                            skyLightLevels[x, y, z] = (sbyte)(lightLevel - 1);
+                        }
+                    }
+                }
+            }
+        }
     }
 
-    private void UpdateNeighbor(Vector2I neighborCoords)
+    public void UpdateBlockLightLevels()
+    {
+
+    }
+
+    public void UpdateLightLevels()
+    {
+        UpdateSkyLightLevels();
+        UpdateBlockLightLevels();
+    }
+
+
+    private void UpdateNeighborsBlockMesh()
+    {
+        UpdateNeighborBlockMesh(chunkCoords + new Vector2I(1, 0));
+        UpdateNeighborBlockMesh(chunkCoords - new Vector2I(1, 0));
+        UpdateNeighborBlockMesh(chunkCoords + new Vector2I(0, 1));
+        UpdateNeighborBlockMesh(chunkCoords - new Vector2I(0, 1));
+    }
+
+    private void UpdateNeighborBlockMesh(Vector2I neighborCoords)
     {
         Chunk chunkNeighbor = GetNodeOrNull<Chunk>($"../Chunk{neighborCoords.X}x{neighborCoords.Y}");
         if (chunkNeighbor != null)
         {
-            chunkNeighbor.Update();
+            chunkNeighbor.UpdateBlockMesh();
         }
     }
 
@@ -184,7 +268,7 @@ public partial class Chunk : StaticBody3D
         }
     }
 
-    private void CreateFaceMesh(Vector3[] vertices, Vector3 blockChunkCoords, Dictionary<string, dynamic> blockElement, string face)
+    private void CreateFaceMesh(Vector3[] vertices, Vector3I blockChunkCoords, Dictionary<string, dynamic> blockElement, string face)
     {
         Dictionary<string, dynamic> elementFace = blockElement["Faces"][face];
         Vector2 atlasDimensions = Atlases.Blocks["Dimensions"];
@@ -269,6 +353,8 @@ public partial class Chunk : StaticBody3D
         if (blockType == "")
         {
             blockDataArray[blockCoords.X, blockCoords.Y, blockCoords.Z] = null;
+            blockLightLevels[blockCoords.X, blockCoords.Y, blockCoords.Z] = 0;
+            skyLightLevels[blockCoords.X, blockCoords.Y, blockCoords.Z] = 0;
         }
         else
         {
@@ -315,28 +401,30 @@ public partial class Chunk : StaticBody3D
             }
 
             blockDataArray[blockCoords.X, blockCoords.Y, blockCoords.Z] = new BlockData(blockCoords, blockType);
+            blockLightLevels[blockCoords.X, blockCoords.Y, blockCoords.Z] = lightSolidBlock;
+            skyLightLevels[blockCoords.X, blockCoords.Y, blockCoords.Z] = lightSolidBlock;
         }
 
         Update();
 
         if (blockCoords.X == 0)
         {
-            UpdateNeighbor(chunkCoords - new Vector2I(1, 0));
+            UpdateNeighborBlockMesh(chunkCoords - new Vector2I(1, 0));
         }
 
         if (blockCoords.X == chunkSize - 1)
         {
-            UpdateNeighbor(chunkCoords + new Vector2I(1, 0));
+            UpdateNeighborBlockMesh(chunkCoords + new Vector2I(1, 0));
         }
 
         if (blockCoords.Z == 0)
         {
-            UpdateNeighbor(chunkCoords - new Vector2I(0, 1));
+            UpdateNeighborBlockMesh(chunkCoords - new Vector2I(0, 1));
         }
 
         if (blockCoords.Z == chunkSize - 1)
         {
-            UpdateNeighbor(chunkCoords + new Vector2I(0, 1));
+            UpdateNeighborBlockMesh(chunkCoords + new Vector2I(0, 1));
         }
 
     }

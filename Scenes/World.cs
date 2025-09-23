@@ -52,7 +52,7 @@ public partial class World : Node3D
 
 		foreach (Chunk chunk in GetChildren())
 		{
-			chunk.Update();
+			chunk.UpdateBlockMesh();
 		}
 	}
 

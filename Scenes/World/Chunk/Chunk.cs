@@ -1,6 +1,7 @@
 using Godot;
 using System;
 using System.Collections.Generic;
+using System.Dynamic;
 using System.Linq;
 
 public partial class Chunk : StaticBody3D
@@ -20,7 +21,7 @@ public partial class Chunk : StaticBody3D
 
     public sbyte[,,] skyLightLevels { get; } = new sbyte[chunkSize, worldHeight, chunkSize];
     public sbyte[,,] blockLightLevels { get; } = new sbyte[chunkSize, worldHeight, chunkSize];
-    public sbyte[,,] lightLevels { get; } = new sbyte[chunkSize, worldHeight, chunkSize];
+    public sbyte[,,] lightLevels = new sbyte[chunkSize, worldHeight, chunkSize];
     sbyte skyLightSource = 15;
     sbyte lightSolidBlock = -1;
 
@@ -104,7 +105,7 @@ public partial class Chunk : StaticBody3D
 
                     if (blockType != "")
                     {
-                        blockDataArray[x, y, z] = new BlockData(new(x, y, z), blockType);
+                        blockDataArray[x, y, z] = new BlockData(new(x, y, z), blockType, false);
                         skyLightLevels[x, y, z] = lightSolidBlock;
                         blockLightLevels[x, y, z] = lightSolidBlock;
                         World.SaveLoadedBlockModel(blockType);
@@ -112,12 +113,14 @@ public partial class Chunk : StaticBody3D
                 }
             }
         }
+
+        UpdateLightLevels();
     }
 
     public void Update()
     {
-        UpdateBlockMesh();
         UpdateLightLevels();
+        UpdateBlockMesh();
     }
 
     public void UpdateBlockMesh()
@@ -138,6 +141,14 @@ public partial class Chunk : StaticBody3D
         chunkCollisionShape.Shape = mesh.CreateTrimeshShape();
 
         ResetSurfaceTool();
+    }
+
+    public void UpdateLightLevels()
+    {
+        UpdateSkyLightLevels();
+        UpdateBlockLightLevels();
+
+        lightLevels = skyLightLevels;
     }
 
     public void UpdateSkyLightLevels()
@@ -161,29 +172,29 @@ public partial class Chunk : StaticBody3D
                         sbyte[] blockNeighbors = [0, 0, 0, 0, 0, 0];
                         blockNeighbors[0] = skyLightLevels[x, y + 1, z];
 
-                        if (y != 0)
+                        if (y > 0)
                         {
                             blockNeighbors[1] = skyLightLevels[x, y - 1, z];
                         }
 
-                        if (x != chunkSize + 1)
+                        if (x < chunkSize - 1)
                         {
                             blockNeighbors[2] = skyLightLevels[x + 1, y, z];
                         }
 
-                        if (x != 0)
+                        if (x > 0)
                         {
                             blockNeighbors[3] = skyLightLevels[x - 1, y, z];
                         }
 
-                        if (z != chunkSize + 1)
+                        if (z < chunkSize - 1)
                         {
                             blockNeighbors[4] = skyLightLevels[x, y, z + 1];
                         }
 
-                        if (z != 0)
+                        if (z > 0)
                         {
-                            blockNeighbors[5] = skyLightLevels[x, y, z + 1];
+                            blockNeighbors[5] = skyLightLevels[x, y, z - 1];
                         }
 
                         sbyte lightLevel = blockNeighbors.Max();
@@ -202,13 +213,6 @@ public partial class Chunk : StaticBody3D
     {
 
     }
-
-    public void UpdateLightLevels()
-    {
-        UpdateSkyLightLevels();
-        UpdateBlockLightLevels();
-    }
-
 
     private void UpdateNeighborsBlockMesh()
     {
@@ -236,39 +240,60 @@ public partial class Chunk : StaticBody3D
         Vector3[] vertices = blockModel.Elements[0]["Vertices"];
         Dictionary<string, dynamic> blockElement = blockModel.Elements[0];
 
+        Vector3I blockNeighborCoords;
+        BlockData blockNeighbor;
+        sbyte lightLevel;
 
-        if (!CheckBlockNeighbor(new(blockCoords.X, blockCoords.Y - 1, blockCoords.Z)))
+        blockNeighborCoords = new(blockCoords.X, blockCoords.Y - 1, blockCoords.Z);
+        blockNeighbor = CheckBlockNeighbor(blockNeighborCoords);
+        lightLevel = GetBlockLightLevel(blockNeighborCoords);
+        if (blockNeighbor == null || blockNeighbor.Transparent)
         {
-            CreateFaceMesh(vertices, blockCoords, blockElement, "Down");
+            CreateFaceMesh(vertices, blockCoords, blockElement, "Down", lightLevel);
         }
 
-        if (!CheckBlockNeighbor(new(blockCoords.X, blockCoords.Y + 1, blockCoords.Z)))
+        blockNeighborCoords = new(blockCoords.X, blockCoords.Y + 1, blockCoords.Z);
+        blockNeighbor = CheckBlockNeighbor(blockNeighborCoords);
+        lightLevel = GetBlockLightLevel(blockNeighborCoords);
+        if (blockNeighbor == null || blockNeighbor.Transparent)
         {
-            CreateFaceMesh(vertices, blockCoords, blockElement, "Up");
+            CreateFaceMesh(vertices, blockCoords, blockElement, "Up", lightLevel);
         }
 
-        if (!CheckBlockNeighbor(new(blockCoords.X, blockCoords.Y, blockCoords.Z - 1)))
+        blockNeighborCoords = new(blockCoords.X, blockCoords.Y, blockCoords.Z - 1);
+        blockNeighbor = CheckBlockNeighbor(blockNeighborCoords);
+        lightLevel = GetBlockLightLevel(blockNeighborCoords);
+        if (blockNeighbor == null || blockNeighbor.Transparent)
         {
-            CreateFaceMesh(vertices, blockCoords, blockElement, "North");
+            CreateFaceMesh(vertices, blockCoords, blockElement, "North", lightLevel);
         }
 
-        if (!CheckBlockNeighbor(new(blockCoords.X, blockCoords.Y, blockCoords.Z + 1)))
+        blockNeighborCoords = new(blockCoords.X, blockCoords.Y, blockCoords.Z + 1);
+        blockNeighbor = CheckBlockNeighbor(blockNeighborCoords);
+        lightLevel = GetBlockLightLevel(blockNeighborCoords);
+        if (blockNeighbor == null || blockNeighbor.Transparent)
         {
-            CreateFaceMesh(vertices, blockCoords, blockElement, "South");
+            CreateFaceMesh(vertices, blockCoords, blockElement, "South", lightLevel);
         }
 
-        if (!CheckBlockNeighbor(new(blockCoords.X - 1, blockCoords.Y, blockCoords.Z)))
+        blockNeighborCoords = new(blockCoords.X - 1, blockCoords.Y, blockCoords.Z);
+        blockNeighbor = CheckBlockNeighbor(blockNeighborCoords);
+        lightLevel = GetBlockLightLevel(blockNeighborCoords);
+        if (blockNeighbor == null || blockNeighbor.Transparent)
         {
-            CreateFaceMesh(vertices, blockCoords, blockElement, "West");
+            CreateFaceMesh(vertices, blockCoords, blockElement, "West", lightLevel);
         }
 
-        if (!CheckBlockNeighbor(new(blockCoords.X + 1, blockCoords.Y, blockCoords.Z)))
+        blockNeighborCoords = new(blockCoords.X + 1, blockCoords.Y, blockCoords.Z);
+        blockNeighbor = CheckBlockNeighbor(blockNeighborCoords);
+        lightLevel = GetBlockLightLevel(blockNeighborCoords);
+        if (blockNeighbor == null || blockNeighbor.Transparent)
         {
-            CreateFaceMesh(vertices, blockCoords, blockElement, "East");
+            CreateFaceMesh(vertices, blockCoords, blockElement, "East", lightLevel);
         }
     }
 
-    private void CreateFaceMesh(Vector3[] vertices, Vector3I blockChunkCoords, Dictionary<string, dynamic> blockElement, string face)
+    private void CreateFaceMesh(Vector3[] vertices, Vector3I blockChunkCoords, Dictionary<string, dynamic> blockElement, string face, sbyte lightLevel)
     {
         Dictionary<string, dynamic> elementFace = blockElement["Faces"][face];
         Vector2 atlasDimensions = Atlases.Blocks["Dimensions"];
@@ -308,14 +333,21 @@ public partial class Chunk : StaticBody3D
         Vector3[] triangle1 = [a, b, c];
         Vector3[] triangle2 = [a, c, d];
 
-        surfaceTool.SetColor(new Color("white") * faceColorAdjustments[face]);
+        float lightAdjustment = (float)lightLevel / 15 + 0.05f;
+
+        surfaceTool.SetColor(new Color("white") * faceColorAdjustments[face] * lightAdjustment);
         surfaceTool.AddTriangleFan(triangle1, uvTriangle1, uv2S: layerVectors);
         surfaceTool.AddTriangleFan(triangle2, uvTriangle2, uv2S: layerVectors);
     }
 
-    private bool CheckBlockNeighbor(Vector3I neighborCoords)
+    private BlockData CheckBlockNeighbor(Vector3I neighborCoords)
     {
-        if (neighborCoords.Y < 0 || neighborCoords.Y >= worldHeight) { return false; }
+        if (neighborCoords.Y < 0 || neighborCoords.Y >= worldHeight) { return null; }
+
+        if (neighborCoords.X >= 0 && neighborCoords.X < chunkSize && neighborCoords.Z >= 0 && neighborCoords.Z < chunkSize)
+        {
+            return blockDataArray[neighborCoords.X, neighborCoords.Y, neighborCoords.Z];
+        }
 
         if (neighborCoords.X < 0)
         {
@@ -334,18 +366,52 @@ public partial class Chunk : StaticBody3D
             return CheckBlockNeighborChunk(chunkCoords + new Vector2I(0, 1), new Vector3I(neighborCoords.X, neighborCoords.Y, 0));
         }
 
-
-        BlockData neighbor = blockDataArray[neighborCoords.X, neighborCoords.Y, neighborCoords.Z];
-        return !(neighbor == null || World.LoadedBlockModels[neighbor.BlockType].Transparent);
+        return null;
     }
 
-    private bool CheckBlockNeighborChunk(Vector2I chunkNeighborCoords, Vector3I neighborCoords)
+    private BlockData CheckBlockNeighborChunk(Vector2I chunkNeighborCoords, Vector3I neighborCoords)
     {
         Chunk chunkNeighbor = GetNodeOrNull<Chunk>($"../Chunk{chunkNeighborCoords.X}x{chunkNeighborCoords.Y}");
-        if (chunkNeighbor == null) { return true; }
+        if (chunkNeighbor == null) { return null; }
 
-        BlockData neighbor = chunkNeighbor.blockDataArray[neighborCoords.X, neighborCoords.Y, neighborCoords.Z];
-        return neighbor != null;
+        return chunkNeighbor.blockDataArray[neighborCoords.X, neighborCoords.Y, neighborCoords.Z];;
+    }
+
+    private sbyte GetBlockLightLevel(Vector3I neighborCoords)
+    {
+        if (neighborCoords.Y < 0 || neighborCoords.Y >= worldHeight) { return -1; }
+
+        if (neighborCoords.X >= 0 && neighborCoords.X < chunkSize && neighborCoords.Z >= 0 && neighborCoords.Z < chunkSize)
+        {
+            return lightLevels[neighborCoords.X, neighborCoords.Y, neighborCoords.Z];
+        }
+
+        if (neighborCoords.X < 0)
+        {
+            return GetBlockLightLevelInNeighborChunk(chunkCoords - new Vector2I(1, 0), new Vector3I(chunkSize - 1, neighborCoords.Y, neighborCoords.Z));
+        }
+        if (neighborCoords.X >= chunkSize)
+        {
+            return GetBlockLightLevelInNeighborChunk(chunkCoords + new Vector2I(1, 0), new Vector3I(0, neighborCoords.Y, neighborCoords.Z));
+        }
+        if (neighborCoords.Z < 0)
+        {
+            return GetBlockLightLevelInNeighborChunk(chunkCoords - new Vector2I(0, 1), new Vector3I(neighborCoords.X, neighborCoords.Y, chunkSize - 1));
+        }
+        if (neighborCoords.Z >= chunkSize)
+        {
+            return GetBlockLightLevelInNeighborChunk(chunkCoords + new Vector2I(0, 1), new Vector3I(neighborCoords.X, neighborCoords.Y, 0));
+        }
+
+        return -1;
+    }
+
+    private sbyte GetBlockLightLevelInNeighborChunk(Vector2I chunkNeighborCoords, Vector3I neighborCoords)
+    {
+        Chunk chunkNeighbor = GetNodeOrNull<Chunk>($"../Chunk{chunkNeighborCoords.X}x{chunkNeighborCoords.Y}");
+        if (chunkNeighbor == null) { return -1; }
+
+        return chunkNeighbor.lightLevels[neighborCoords.X, neighborCoords.Y, neighborCoords.Z];;
     }
 
     public void PlaceBlock(Vector3I blockCoords, string blockType)
@@ -400,7 +466,7 @@ public partial class Chunk : StaticBody3D
                 return;
             }
 
-            blockDataArray[blockCoords.X, blockCoords.Y, blockCoords.Z] = new BlockData(blockCoords, blockType);
+            blockDataArray[blockCoords.X, blockCoords.Y, blockCoords.Z] = new BlockData(blockCoords, blockType, false);
             blockLightLevels[blockCoords.X, blockCoords.Y, blockCoords.Z] = lightSolidBlock;
             skyLightLevels[blockCoords.X, blockCoords.Y, blockCoords.Z] = lightSolidBlock;
         }

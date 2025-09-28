@@ -176,126 +176,114 @@ public partial class Chunk : StaticBody3D
             }
         }
 
-        /*Queue<Vector4I> queue = new();
+    
+        for (int x = 0; x < chunkSize; x++)
+        {
+            for (int z = 0; z < chunkSize; z++)
+            {
+                for (int y = worldHeight - 1; y >= 0; y--)
+                {
+                    if (skyLightLevels[x, y, z] == lightSolidBlock) { break; }
+
+                    skyLightLevels[x, y, z] = skyLightSource;
+                }
+            }
+        }
 
         for (int x = 0; x < chunkSize; x++)
         {
             for (int z = 0; z < chunkSize; z++)
             {
-                queue.Enqueue(new(x, worldHeight - 1, z, skyLightSource));
-
-                while (queue.Count > 0)
+                for (int y = worldHeight - 1; y >= 0; y--)
                 {
-                    Vector4I blockCoords = queue.Dequeue();
+                    if (skyLightLevels[x, y, z] == lightSolidBlock) { break; }
 
-                    if (blockCoords.X < 0 || blockCoords.X >= chunkSize) { continue; }
-                    if (blockCoords.Y < 0 || blockCoords.Y >= worldHeight) { continue; }
-                    if (blockCoords.Z < 0 || blockCoords.Z >= chunkSize) { continue; }
-
-                    sbyte blockLightLevel = skyLightLevels[blockCoords.X, blockCoords.Y, blockCoords.Z];
-
-                    if (blockLightLevel == lightSolidBlock || blockLightLevel == blockCoords.W) { continue; }
-
-                    if (blockCoords.Y == worldHeight - 1 || skyLightLevels[blockCoords.X, blockCoords.Y + 1, blockCoords.Z] == skyLightSource)
+                    if (x > 0 && skyLightLevels[x - 1, y, z] < skyLightSource)
                     {
-                        skyLightLevels[blockCoords.X, blockCoords.Y, blockCoords.Z] = skyLightSource;
-                    }
-                    else
-                    {
-                        sbyte[] blockNeighbors = [0, 0, 0, 0, 0, 0];
-                        blockNeighbors[0] = skyLightLevels[blockCoords.X, blockCoords.Y + 1, blockCoords.Z];
-
-                        if (blockCoords.Y > 0)
+                        if (skyLightLevels[x - 1, y, z] >= 0)
                         {
-                            blockNeighbors[1] = skyLightLevels[blockCoords.X, blockCoords.Y - 1, blockCoords.Z];
-                        }
-
-                        if (blockCoords.X < chunkSize - 1)
-                        {
-                            blockNeighbors[2] = skyLightLevels[blockCoords.X + 1, blockCoords.Y, blockCoords.Z];
-                        }
-
-                        if (blockCoords.X > 0)
-                        {
-                            blockNeighbors[3] = skyLightLevels[blockCoords.X - 1, blockCoords.Y, blockCoords.Z];
-                        }
-
-                        if (blockCoords.Z < chunkSize - 1)
-                        {
-                            blockNeighbors[4] = skyLightLevels[blockCoords.X, blockCoords.Y, blockCoords.Z + 1];
-                        }
-
-                        if (blockCoords.Z > 0)
-                        {
-                            blockNeighbors[5] = skyLightLevels[blockCoords.X, blockCoords.Y, blockCoords.Z - 1];
-                        }
-
-                        blockLightLevel = blockNeighbors.Max();
-
-                        if (blockLightLevel != 0)
-                        {
-                            skyLightLevels[blockCoords.X, blockCoords.Y, blockCoords.Z] = (sbyte)(blockLightLevel - 1);
+                            UpdateBlockSkyLightLevel(x - 1, y, z, skyLightSource - 1);
                         }
                     }
 
-                    queue.Enqueue(new(blockCoords.X + 1, blockCoords.Y, blockCoords.Z, blockLightLevel));
-                    queue.Enqueue(new(blockCoords.X - 1, blockCoords.Y, blockCoords.Z, blockLightLevel));
-                    queue.Enqueue(new(blockCoords.X, blockCoords.Y - 1, blockCoords.Z, blockLightLevel));
-                    queue.Enqueue(new(blockCoords.X, blockCoords.Y, blockCoords.Z + 1, blockLightLevel));
-                    queue.Enqueue(new(blockCoords.X, blockCoords.Y, blockCoords.Z - 1, blockLightLevel));
+                    if (x < chunkSize - 1 && skyLightLevels[x + 1, y, z] < skyLightSource)
+                    {
+                        if (skyLightLevels[x + 1, y, z] >= 0)
+                        { 
+                            UpdateBlockSkyLightLevel(x + 1, y, z, skyLightSource - 1);
+                        }
+                    }
+
+                    if (z > 0 && skyLightLevels[x, y, z - 1] < skyLightSource)
+                    {
+                        if (skyLightLevels[x, y, z - 1] >= 0)
+                        {
+                            UpdateBlockSkyLightLevel(x, y, z - 1, skyLightSource - 1);
+                        }
+                    }
+
+                    if (z < chunkSize - 1 && skyLightLevels[x, y, z + 1] < skyLightSource)
+                    {
+                        if (skyLightLevels[x, y, z + 1] >= 0)
+                        {
+                            UpdateBlockSkyLightLevel(x, y, z + 1, skyLightSource - 1);
+                        }
+                    }
                 }
             }
-        }*/
+        }
 
-        for (int x = 0; x < chunkSize; x++)
+    }
+
+    private void UpdateBlockSkyLightLevel(int x, int y, int z, int lightLevel)
+    {
+        skyLightLevels[x, y, z] = (sbyte)lightLevel;
+        
+        if (x > 0 && skyLightLevels[x - 1, y, z] < lightLevel)
         {
-            for (int y = worldHeight - 1; y >= 0; y--)
+            if (skyLightLevels[x - 1, y, z] >= 0)
             {
-                for (int z = 0; z < chunkSize; z++)
-                {
-                    if (skyLightLevels[x, y, z] == lightSolidBlock) { continue; }
+                UpdateBlockSkyLightLevel(x - 1, y, z, lightLevel - 1);
+            }
+        }
 
-                    if (y == worldHeight - 1 || skyLightLevels[x, y + 1, z] == skyLightSource)
-                    {
-                        skyLightLevels[x, y, z] = skyLightSource;
-                        continue;
-                    }
+        if (x < chunkSize - 1 && skyLightLevels[x + 1, y, z] < lightLevel)
+        {
+            if (skyLightLevels[x + 1, y, z] >= 0)
+            { 
+                UpdateBlockSkyLightLevel(x + 1, y, z, lightLevel - 1);
+            }
+        }
 
-                    sbyte[] blockNeighbors = [0, 0, 0, 0, 0, 0];
-                    blockNeighbors[0] = skyLightLevels[x, y + 1, z];
+        if (y > 0 && skyLightLevels[x, y - 1, z] < lightLevel)
+        {
+            if (skyLightLevels[x, y - 1, z] >= 0)
+            {
+                UpdateBlockSkyLightLevel(x, y - 1, z, lightLevel - 1);
+            }
+        }
 
-                    if (y > 0)
-                    {
-                        blockNeighbors[1] = skyLightLevels[x, y - 1, z];
-                    }
+        if (y < worldHeight - 1 && skyLightLevels[x, y + 1, z] < lightLevel)
+        {
+            if (skyLightLevels[x, y + 1, z] >= 0)
+            { 
+                UpdateBlockSkyLightLevel(x, y + 1, z, lightLevel - 1);
+            }
+        }
 
-                    if (x < chunkSize - 1)
-                    {
-                        blockNeighbors[2] = skyLightLevels[x + 1, y, z];
-                    }
+        if (z > 0 && skyLightLevels[x, y, z - 1] < lightLevel)
+        {
+            if (skyLightLevels[x, y, z - 1] >= 0)
+            {
+                UpdateBlockSkyLightLevel(x, y, z - 1, lightLevel - 1);
+            }
+        }
 
-                    if (x > 0)
-                    {
-                        blockNeighbors[3] = skyLightLevels[x - 1, y, z];
-                    }
-
-                    if (z < chunkSize - 1)
-                    {
-                        blockNeighbors[4] = skyLightLevels[x, y, z + 1];
-                    }
-
-                    if (z > 0)
-                    {
-                        blockNeighbors[5] = skyLightLevels[x, y, z - 1];
-                    }
-
-                    sbyte lightLevel = blockNeighbors.Max();
-
-                    if (lightLevel != 0)
-                    {
-                        skyLightLevels[x, y, z] = (sbyte)(lightLevel - 1);
-                    }
-                }
+        if (z < chunkSize - 1 && skyLightLevels[x, y, z + 1] < lightLevel)
+        {
+            if (skyLightLevels[x, y, z + 1] >= 0)
+            {
+                UpdateBlockSkyLightLevel(x, y, z + 1, lightLevel - 1);
             }
         }
     }

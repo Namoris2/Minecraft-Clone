@@ -1,4 +1,4 @@
-[gd_scene load_steps=4 format=3 uid="uid://bv4a2pflswunt"]
+[gd_scene load_steps=5 format=3 uid="uid://bv4a2pflswunt"]
 
 [ext_resource type="Script" uid="uid://dh8tyyv2qciqw" path="res://Scenes/World/Chunk/Chunk.cs" id="1_f8lul"]
 [ext_resource type="Shader" uid="uid://bsq6antyd4vmq" path="res://Assets/Shaders/TextureArrayShader.gdshader" id="2_dtvrr"]
@@ -7,6 +7,8 @@
 render_priority = 0
 shader = ExtResource("2_dtvrr")
 
+[sub_resource type="QuadMesh" id="QuadMesh_dtvrr"]
+
 [node name="Chunk" type="StaticBody3D"]
 script = ExtResource("1_f8lul")
 
@@ -14,3 +16,33 @@ script = ExtResource("1_f8lul")
 material_override = SubResource("ShaderMaterial_sfwrj")
 
 [node name="ChunkCollisionShape" type="CollisionShape3D" parent="."]
+
+[node name="Border" type="Node" parent="."]
+
+[node name="MeshInstance3D" type="MeshInstance3D" parent="Border"]
+transform = Transform3D(16, 0, 0, 0, 150, 0, 0, 0, 1, 8, 75, 0)
+visible = false
+transparency = 0.8
+mesh = SubResource("QuadMesh_dtvrr")
+skeleton = NodePath("../..")
+
+[node name="MeshInstance3D2" type="MeshInstance3D" parent="Border"]
+transform = Transform3D(-6.99382e-07, 0, -1, 0, 150, 0, 16, 0, -4.37114e-08, 16, 75, 8)
+visible = false
+transparency = 0.8
+mesh = SubResource("QuadMesh_dtvrr")
+skeleton = NodePath("../..")
+
+[node name="MeshInstance3D3" type="MeshInstance3D" parent="Border"]
+transform = Transform3D(-6.99382e-07, 0, 1, 0, 150, 0, -16, 0, -4.37114e-08, 0, 75, 8)
+visible = false
+transparency = 0.8
+mesh = SubResource("QuadMesh_dtvrr")
+skeleton = NodePath("../..")
+
+[node name="MeshInstance3D4" type="MeshInstance3D" parent="Border"]
+transform = Transform3D(-16, 0, 8.74228e-08, 0, 150, 0, -1.39876e-06, 0, -1, 8, 75, 16)
+visible = false
+transparency = 0.8
+mesh = SubResource("QuadMesh_dtvrr")
+skeleton = NodePath("../..")

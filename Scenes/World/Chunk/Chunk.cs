@@ -197,61 +197,89 @@ public partial class Chunk : StaticBody3D
                 for (int y = worldHeight - 1; y >= 0; y--)
                 {
                     if (skyLightLevels[x, y, z] == lightSolidBlock) { break; }
+                    sbyte blockLightLevel;
 
-                    if (x > 0 && skyLightLevels[x - 1, y, z] < skyLightSource)
+                    blockLightLevel = GetBlockLightLevel(new(x - 1, y, z));
+                    GD.Print(blockLightLevel);
+
+                    if (blockLightLevel < skyLightSource && blockLightLevel >= 0)
                     {
-                        if (skyLightLevels[x - 1, y, z] >= 0)
-                        {
-                            UpdateBlockSkyLightLevel(x - 1, y, z, skyLightSource - 1);
-                        }
+                        UpdateBlockSkyLightLevel(x - 1, y, z, skyLightSource - 1);
                     }
 
-                    if (x < chunkSize - 1 && skyLightLevels[x + 1, y, z] < skyLightSource)
+                    blockLightLevel = GetBlockLightLevel(new(x + 1, y, z));
+                    if (blockLightLevel < skyLightSource && blockLightLevel >= 0)
                     {
-                        if (skyLightLevels[x + 1, y, z] >= 0)
-                        { 
-                            UpdateBlockSkyLightLevel(x + 1, y, z, skyLightSource - 1);
-                        }
+                        UpdateBlockSkyLightLevel(x + 1, y, z, skyLightSource - 1);
                     }
 
-                    if (z > 0 && skyLightLevels[x, y, z - 1] < skyLightSource)
+                    blockLightLevel = GetBlockLightLevel(new(x, y, z - 1));
+                    if (blockLightLevel < skyLightSource && blockLightLevel >= 0)
                     {
-                        if (skyLightLevels[x, y, z - 1] >= 0)
-                        {
-                            UpdateBlockSkyLightLevel(x, y, z - 1, skyLightSource - 1);
-                        }
+                        UpdateBlockSkyLightLevel(x, y, z - 1, skyLightSource - 1);
                     }
 
-                    if (z < chunkSize - 1 && skyLightLevels[x, y, z + 1] < skyLightSource)
+                    blockLightLevel = GetBlockLightLevel(new(x, y, z + 1));
+                    if (blockLightLevel < skyLightSource && blockLightLevel >= 0)
                     {
-                        if (skyLightLevels[x, y, z + 1] >= 0)
-                        {
-                            UpdateBlockSkyLightLevel(x, y, z + 1, skyLightSource - 1);
-                        }
+                        UpdateBlockSkyLightLevel(x, y, z + 1, skyLightSource - 1);
                     }
+
                 }
             }
         }
 
     }
 
-    private void UpdateBlockSkyLightLevel(int x, int y, int z, int lightLevel)
+    public void UpdateBlockSkyLightLevel(int x, int y, int z, int lightLevel, bool updateNeighbor = true)
     {
-        skyLightLevels[x, y, z] = (sbyte)lightLevel;
-        
-        if (x > 0 && skyLightLevels[x - 1, y, z] < lightLevel)
+        if (x > 0 && x < chunkSize - 1 && y > 0 && z > 0 && z < chunkSize - 1)
         {
-            if (skyLightLevels[x - 1, y, z] >= 0)
+            skyLightLevels[x, y, z] = (sbyte)lightLevel;
+        }
+
+        if (!updateNeighbor) { return; }
+
+        Chunk chunkNeighbor;
+        sbyte blockLightLevel;
+
+        blockLightLevel = GetBlockLightLevel(new(x - 1, y, z));
+        if (x > 0)
+        {
+            if (blockLightLevel >= 0 && blockLightLevel < lightLevel)
             {
                 UpdateBlockSkyLightLevel(x - 1, y, z, lightLevel - 1);
             }
         }
-
-        if (x < chunkSize - 1 && skyLightLevels[x + 1, y, z] < lightLevel)
+        else
         {
-            if (skyLightLevels[x + 1, y, z] >= 0)
-            { 
+            chunkNeighbor = GetNodeOrNull<Chunk>($"../{chunkCoords.X - 1}x{chunkCoords.Y}");
+            if (chunkNeighbor != null)
+            {
+                if (blockLightLevel >= 0 && blockLightLevel < lightLevel)
+                {
+                    chunkNeighbor.UpdateBlockSkyLightLevel(x - 1, y, z, lightLevel - 1, false);
+                }
+            }
+        }
+
+        blockLightLevel = GetBlockLightLevel(new(x + 1, y, z));
+        if (x < chunkSize - 1)
+        {
+            if (blockLightLevel >= 0 && blockLightLevel < lightLevel)
+            {
                 UpdateBlockSkyLightLevel(x + 1, y, z, lightLevel - 1);
+            }
+        }
+        else
+        {
+            chunkNeighbor = GetNodeOrNull<Chunk>($"../{chunkCoords.X + 1}x{chunkCoords.Y}");
+            if (chunkNeighbor != null)
+            {
+                if (blockLightLevel >= 0 && blockLightLevel < lightLevel)
+                {
+                    chunkNeighbor.UpdateBlockSkyLightLevel(x + 1, y, z, lightLevel - 1, false);
+                }
             }
         }
 
@@ -271,19 +299,43 @@ public partial class Chunk : StaticBody3D
             }
         }
 
-        if (z > 0 && skyLightLevels[x, y, z - 1] < lightLevel)
+        blockLightLevel = GetBlockLightLevel(new(x, y, z - 1));
+        if (z > 0)
         {
-            if (skyLightLevels[x, y, z - 1] >= 0)
+            if (blockLightLevel >= 0 && blockLightLevel < lightLevel)
             {
                 UpdateBlockSkyLightLevel(x, y, z - 1, lightLevel - 1);
             }
         }
-
-        if (z < chunkSize - 1 && skyLightLevels[x, y, z + 1] < lightLevel)
+        else
         {
-            if (skyLightLevels[x, y, z + 1] >= 0)
+            chunkNeighbor = GetNodeOrNull<Chunk>($"../{chunkCoords.X}x{chunkCoords.Y - 1}");
+            if (chunkNeighbor != null)
+            {
+                if (blockLightLevel >= 0 && blockLightLevel < lightLevel)
+                {
+                    chunkNeighbor.UpdateBlockSkyLightLevel(x, y, z - 1, lightLevel - 1, false);
+                }
+            }
+        }
+
+        blockLightLevel = GetBlockLightLevel(new(x, y, z + 1));
+        if (z < chunkSize - 1)
+        {
+            if (blockLightLevel >= 0 && blockLightLevel < lightLevel)
             {
                 UpdateBlockSkyLightLevel(x, y, z + 1, lightLevel - 1);
+            }
+        }
+        else
+        {
+            chunkNeighbor = GetNodeOrNull<Chunk>($"../{chunkCoords.X}x{chunkCoords.Y + 1}");
+            if (chunkNeighbor != null)
+            {
+                if (blockLightLevel >= 0 && blockLightLevel < lightLevel)
+                {
+                    chunkNeighbor.UpdateBlockSkyLightLevel(x, y, z + 1, lightLevel - 1, false);
+                }
             }
         }
     }
@@ -375,23 +427,12 @@ public partial class Chunk : StaticBody3D
     private void CreateFaceMesh(Vector3[] vertices, Vector3I blockChunkCoords, Dictionary<string, dynamic> blockElement, string face, sbyte lightLevel)
     {
         Dictionary<string, dynamic> elementFace = blockElement["Faces"][face];
-        Vector2 atlasDimensions = Atlases.Blocks["Dimensions"];
-        Vector2 atlasPosition = Atlases.Blocks["Null"];
         float blockLayer = Atlases.BlockLayers["Placeholder"];
 
         if (Atlases.BlockLayers.ContainsKey(elementFace["Texture"]))
         {
             blockLayer = Atlases.BlockLayers[elementFace["Texture"]];
         }
-
-        Vector2 uvOffset = atlasPosition / atlasDimensions /*- new Vector2(0.5f, 0.5f) / 16*/;
-        float uvWidth = 16f / (16 * atlasDimensions.X + 0.5f);
-        float uvHeight = 16f / (16 * atlasDimensions.Y + 0.5f);
-
-        /*Vector2 uvA = uvOffset + new Vector2(uvWidth, 0);
-        Vector2 uvB = uvOffset + new Vector2(uvWidth, uvHeight);
-        Vector2 uvC = uvOffset + new Vector2(0, uvHeight);
-        Vector2 uvD = uvOffset + new Vector2(0, 0);*/
 
         Vector2 uvA = new Vector2(1, 0);
         Vector2 uvB = new Vector2(1, 1);
